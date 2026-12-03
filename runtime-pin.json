@@ -1,9 +1,9 @@
 {
-  "version": "v2.0.0",
-  "asset": "ZZZTouchRuntime-v2.0.0-win-x64.zip",
-  "archiveSha256": "b89f982538288b1b76fcc3319e6ef410d673da975244671abd7ae9964021a150",
+  "version": "v2.1.0",
+  "asset": "ZZZTouchRuntime-v2.1.0-win-x64.zip",
+  "archiveSha256": "9bbf919af6b406f1434bc40d9ee2273fedad3c54262e5f65c116f617ac3e8e12",
   "files": {
-    "ZZZTouchCore.dll": "b6ec29be41c997fde609db896db47f0c24789051c5ef7e29ac45e61c8eb65435",
-    "ZZZTouchRuntime.dll": "0c3f02b175f81f32339a2674a4e18c54804093f4854381b6c4407cb8e040944f"
+    "ZZZTouchCore.dll": "c8225730eca47c33ff767891414f7582fd354b6f50a1dccda7d690afd4712f17",
+    "ZZZTouchRuntime.dll": "36bebd9624135dc0d1c0a966730e90a737cb6929ff5a32c22ccae38829157f15"
   }
 }

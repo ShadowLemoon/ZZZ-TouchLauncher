@@ -35,6 +35,9 @@ namespace ZZZTouchLauncher
         private const string InternalControllerArgument = "--controller";
         // 等进程模式：启动器不启动游戏，等游戏进程出现后立即注入。
         private const string WaitArgument = "--wait";
+        private const string SetModeArgument = "--set-mode";
+        private const string GetModeArgument = "--get-mode";
+        private const string PidArgument = "--pid";
         // 等进程模式的轮询间隔：触屏布局必须在界面建好之前固定，越早发现进程越好。
         private const int WaitPollIntervalMs = 50;
         private const uint CreateBreakawayFromJob = 0x01000000;
@@ -60,6 +63,12 @@ namespace ZZZTouchLauncher
 
         [DllImport("ZZZTouchCore.dll", CallingConvention = CallingConvention.Cdecl)]
         private static extern void ZZZTouchRelease();
+
+        [DllImport("ZZZTouchCore.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int ZZZTouchSetLayoutMode(uint pid, int mode);
+
+        [DllImport("ZZZTouchCore.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int ZZZTouchGetLayoutMode(uint pid);
 
         // user32：用于等待游戏主窗口客户区就绪（>0）后再写回 PC。
         [DllImport("user32.dll")]
@@ -757,6 +766,73 @@ namespace ZZZTouchLauncher
             return 0;
         }
 
+        private static void PrintUsage()
+        {
+            Console.WriteLine("用法：");
+            Console.WriteLine("  ZZZTouchLauncher.exe [游戏参数...]                启动游戏并注入");
+            Console.WriteLine("  ZZZTouchLauncher.exe --wait                       等待游戏进程启动后注入（不能与游戏参数组合）");
+            Console.WriteLine("  ZZZTouchLauncher.exe --set-mode <touch|pc|toggle> [--pid <pid>]");
+            Console.WriteLine("  ZZZTouchLauncher.exe --get-mode [--pid <pid>]");
+        }
+
+        private static bool TryParseOptionalPid(string[] args, int offset, out uint pid)
+        {
+            pid = 0;
+            if (args.Length == offset)
+            {
+                return true;
+            }
+            return args.Length == offset + 2 &&
+                args[offset] == PidArgument &&
+                uint.TryParse(args[offset + 1], out pid);
+        }
+
+        private static int RunSetMode(string modeName, uint pid)
+        {
+            int mode;
+            switch (modeName.ToLowerInvariant())
+            {
+                case "pc":
+                case "0":
+                    mode = 0;
+                    break;
+                case "touch":
+                case "1":
+                    mode = 1;
+                    break;
+                case "toggle":
+                case "2":
+                    mode = 2;
+                    break;
+                default:
+                    Console.WriteLine("无效模式：" + modeName + "（可选：touch / pc / toggle）");
+                    return 2;
+            }
+
+            switch (ZZZTouchSetLayoutMode(pid, mode))
+            {
+                case 0:
+                    Console.WriteLine("已发送模式切换命令：" + modeName);
+                    return 0;
+                case 1:
+                    Console.WriteLine("切换失败：未找到运行中的游戏进程。");
+                    return 1;
+                case 2:
+                    Console.WriteLine("切换失败：未找到活动的注入会话。");
+                    return 1;
+                default:
+                    Console.WriteLine("切换失败。");
+                    return 1;
+            }
+        }
+
+        private static int RunGetMode(uint pid)
+        {
+            int mode = ZZZTouchGetLayoutMode(pid);
+            Console.WriteLine(mode == 1 ? "touch" : (mode == 0 ? "pc" : "unknown"));
+            return mode >= 0 ? 0 : 1;
+        }
+
         private static int Main(string[] args)
         {
             if (args.Length == 2 &&
@@ -775,16 +851,35 @@ namespace ZZZTouchLauncher
             {
             }
 
+            if (args.Length >= 1 && args[0] == SetModeArgument)
+            {
+                if (args.Length >= 2 && TryParseOptionalPid(args, 2, out uint pid))
+                {
+                    return RunSetMode(args[1], pid);
+                }
+                PrintUsage();
+                return 2;
+            }
+            if (args.Length >= 1 && args[0] == GetModeArgument)
+            {
+                if (TryParseOptionalPid(args, 1, out uint pid))
+                {
+                    return RunGetMode(pid);
+                }
+                PrintUsage();
+                return 2;
+            }
+
             Console.WriteLine("=== ZZZTouchLauncher ===");
 
             foreach (string argument in args)
             {
                 if (argument == InternalControllerArgument ||
+                    argument == SetModeArgument ||
+                    argument == GetModeArgument ||
                     (argument == WaitArgument && args.Length != 1))
                 {
-                    Console.WriteLine("用法：");
-                    Console.WriteLine("  ZZZTouchLauncher.exe [游戏参数...]    启动游戏并注入");
-                    Console.WriteLine("  ZZZTouchLauncher.exe --wait           等待游戏进程启动后注入（不能与游戏参数组合）");
+                    PrintUsage();
                     return 2;
                 }
             }
